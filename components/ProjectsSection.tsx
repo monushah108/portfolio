@@ -154,6 +154,46 @@ const projects = [
     live: "https://orbit-ai-rho.vercel.app/",
     livePrivate: false,
   },
+
+  {
+    id: 4,
+    title: "canvaLite",
+    type: "android app",
+    featured: true,
+    description:
+      "A fast, lightweight Android graphic design app (currently in development) built with Kotlin and Jetpack Compose for quick visual creation without bloated toolbars. Supports canvas aspect-ratio presets, starter templates, gesture-driven text, image, and shape editing, undo/redo history, local Room draft saving, and offscreen Bitmap PNG/JPG export.",
+    image: "/projects/canvalite.png",
+    technologies: [
+      {
+        name: "Kotlin",
+        icon: "",
+        url: "https://kotlinlang.org",
+        iconKey: "Kotlin",
+      },
+      {
+        name: "Jetpack Compose",
+        icon: "",
+        url: "https://developer.android.com/compose",
+        iconKey: "JetpackCompose",
+      },
+      {
+        name: "Android",
+        icon: "",
+        url: "https://developer.android.com",
+        iconKey: "Android",
+      },
+      {
+        name: "Room",
+        icon: "",
+        url: "https://developer.android.com/training/data-storage/room",
+        iconKey: "Room",
+      },
+    ],
+    github: "",
+    githubPrivate: true,
+    live: "",
+    livePrivate: true,
+  },
 ];
 
 type ProjectsSectionProps = {
@@ -191,37 +231,50 @@ export default function ProjectsSection({
         )}
 
         <div className="grid">
-          {shownProjects.map((project, index) => (
-            <div
-              key={project.id}
-              className={cn(
-                "flex flex-col justify-between border-b",
-                index === shownProjects.length - 1 && "border-b-0",
-              )}
-            >
-              <div className="flex items-center justify-between gap-3 border-b bg-secondary/50 p-3.5 sm:p-4 dark:bg-secondary/20">
-                <a
-                  href={project.live || project.github}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group flex items-center gap-2 sm:gap-3 text-foreground hover:text-primary min-w-0"
-                >
-                  <HugeiconsIcon
-                    icon={ExternalLink}
-                    size={18}
-                    className="shrink-0 text-muted-foreground transition-transform rotate-0 group-hover:-rotate-45"
-                  />
-                  <h3 className="font-heading font-medium text-base sm:text-lg tracking-wider truncate">
-                    {project.title}
-                  </h3>
-                </a>
-                <Badge
-                  variant="secondary"
-                  className="shrink-0 rounded-full capitalize bg-border/40 text-xs"
-                >
-                  {project.type}
-                </Badge>
-              </div>
+          {shownProjects.map((project, index) => {
+            const projectUrl =
+              (!project.livePrivate && project.live) ||
+              (!project.githubPrivate && project.github) ||
+              undefined;
+            return (
+              <div
+                key={project.id}
+                className={cn(
+                  "flex flex-col justify-between border-b",
+                  index === shownProjects.length - 1 && "border-b-0",
+                )}
+              >
+                <div className="flex items-center justify-between gap-3 border-b bg-secondary/50 p-3.5 sm:p-4 dark:bg-secondary/20">
+                  {projectUrl ? (
+                    <a
+                      href={projectUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group flex items-center gap-2 sm:gap-3 text-foreground hover:text-primary min-w-0"
+                    >
+                      <HugeiconsIcon
+                        icon={ExternalLink}
+                        size={18}
+                        className="shrink-0 text-muted-foreground transition-transform rotate-0 group-hover:-rotate-45"
+                      />
+                      <h3 className="font-heading font-medium text-base sm:text-lg tracking-wider truncate">
+                        {project.title}
+                      </h3>
+                    </a>
+                  ) : (
+                    <div className="flex items-center gap-2 sm:gap-3 text-foreground min-w-0">
+                      <h3 className="font-heading font-medium text-base sm:text-lg tracking-wider truncate">
+                        {project.title}
+                      </h3>
+                    </div>
+                  )}
+                  <Badge
+                    variant="secondary"
+                    className="shrink-0 rounded-full capitalize bg-border/40 text-xs"
+                  >
+                    {project.type}
+                  </Badge>
+                </div>
 
               <div className="flex flex-col md:flex-row md:items-stretch">
                 <div className="relative overflow-hidden md:w-72 lg:w-96 md:shrink-0 border-b md:border-b-0 md:border-r border-border/60">
@@ -333,7 +386,8 @@ export default function ProjectsSection({
                 </div>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
 
         {showAllLink && (

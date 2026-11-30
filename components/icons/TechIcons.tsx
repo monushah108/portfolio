@@ -727,6 +727,60 @@ export const GroqIcon = ({ className }: { className?: string }) => (
   </svg>
 );
 
+export const KotlinIcon = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 128 128" className={className} aria-hidden="true">
+    <defs>
+      <linearGradient
+        id="kotlin_grad"
+        x1="99.99%"
+        y1="0%"
+        x2="0%"
+        y2="100%"
+      >
+        <stop offset="0.34%" stopColor="#E44857" />
+        <stop offset="46.89%" stopColor="#C711E1" />
+        <stop offset="100%" stopColor="#7F52FF" />
+      </linearGradient>
+    </defs>
+    <path fill="url(#kotlin_grad)" d="M128 128H0V0h128L64 64l64 64z" />
+  </svg>
+);
+
+export const JetpackComposeIcon = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 128 128" className={className} aria-hidden="true">
+    <path fill="#4285F4" d="M64 8 16 35.7v56.6L64 120l48-27.7V35.7L64 8z" />
+    <path fill="#3DDC84" d="M64 8v56l48-28.3L64 8z" />
+    <path fill="#073042" d="M64 42 44 53.5v23L64 88l20-11.5v-23L64 42z" />
+    <path fill="#3DDC84" d="M16 92.3 64 120V64L16 35.7v56.6z" opacity="0.85" />
+  </svg>
+);
+
+export const AndroidIcon = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+    <path
+      fill="#3DDC84"
+      d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4483-.9993.9993-.9993c.5511 0 .9993.4483.9993.9993.0001.5511-.4482.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4483.9993.9993 0 .5511-.4483.9997-.9993.9997m11.4045-6.02 1.9973-3.4592a.416.416 0 0 0-.1521-.5676.416.416 0 0 0-.5676.1521l-2.0223 3.503C15.5902 8.2439 13.8533 7.8508 12 7.8508s-3.5902.3931-5.1367 1.0989L4.841 5.4467a.4161.4161 0 0 0-.5677-.1521.4157.4157 0 0 0-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3435-4.1021-2.6892-7.5743-6.1185-9.4396"
+    />
+  </svg>
+);
+
+export const RoomIcon = ({ className }: { className?: string }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="#3DDC84"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    <ellipse cx="12" cy="5" rx="8" ry="3" />
+    <path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5" />
+    <path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6" />
+  </svg>
+);
+
 export const TechIcons = {
   NextJs: NextJsIcon,
   Yjs: YjsIcon,
@@ -734,6 +788,10 @@ export const TechIcons = {
   Zustand: ZustandIcon,
   Redux: ReduxIcon,
   Groq: GroqIcon,
+  Kotlin: KotlinIcon,
+  JetpackCompose: JetpackComposeIcon,
+  Android: AndroidIcon,
+  Room: RoomIcon,
   React: ReactIcon,
   TypeScript: TypeScriptIcon,
   Bun: BunIcon,
