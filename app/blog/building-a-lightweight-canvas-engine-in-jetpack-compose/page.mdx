@@ -1,0 +1,221 @@
+import BlogPostLayout from "@/components/BlogPostLayout";
+import { getBlogPosts } from "@/lib/blog-posts";
+
+export const canonicalUrl =
+  "https://monushah.vercel.app/blog/building-a-lightweight-canvas-engine-in-jetpack-compose";
+
+export const metadata = {
+  title: "Inside canvaLite: Engineering a 60fps Design Canvas in Jetpack Compose",
+  description:
+    "A mobile graphics engineering deep-dive into building an Android design editor from scratch. Covers separating canvas coordinates from screen pixels, inverse-transform hit testing on rotated elements, immutable undo/redo stacks, and deterministic offscreen Bitmap export.",
+  alternates: {
+    canonical: canonicalUrl,
+  },
+  openGraph: {
+    title: "Inside canvaLite: Engineering a 60fps Design Canvas in Jetpack Compose",
+    description:
+      "A mobile graphics engineering deep-dive into building an Android design editor from scratch. Covers separating canvas coordinates from screen pixels, inverse-transform hit testing on rotated elements, immutable undo/redo stacks, and deterministic offscreen Bitmap export.",
+    url: canonicalUrl,
+    type: "article",
+    images: [
+      {
+        url: "/blog/canvalite-canvas-engine.png",
+        width: 1200,
+        height: 630,
+        alt: "2D graphics blueprint and canvas coordinate system diagram",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Inside canvaLite: Engineering a 60fps Design Canvas in Jetpack Compose",
+    description:
+      "A mobile graphics engineering deep-dive into building an Android design editor from scratch. Covers separating canvas coordinates from screen pixels, inverse-transform hit testing on rotated elements, immutable undo/redo stacks, and deterministic offscreen Bitmap export.",
+    images: ["/blog/canvalite-canvas-engine.png"],
+  },
+};
+
+export const post = getBlogPosts().find(
+  (item) =>
+    item.slug === "building-a-lightweight-canvas-engine-in-jetpack-compose",
+);
+
+<BlogPostLayout
+	title={post?.title ?? "Inside canvaLite: Engineering a 60fps Design Canvas in Jetpack Compose"}
+	excerpt={post?.excerpt}
+	image={post?.image}
+	date={post?.date}
+	author={post?.author}
+	readTime={post?.readTime}
+	tags={post?.tags ?? []}
+	mediumUrl={post?.mediumUrl}
+	slug={post?.slug}
+	canonicalUrl={canonicalUrl}
+>
+
+Most mobile apps render lists, cards, and forms—layouts where Android’s framework handles sizing and touch targets for you. A graphic design editor flips that assumption on its head. Suddenly, every element on screen can overlap, rotate to arbitrary angles, scale via two-finger pinch gestures, and later be rasterized at an exact export resolution like `1080 × 1920` regardless of the user's phone screen density.
+
+While building **canvaLite**, a lightweight Android design studio written in Kotlin and Jetpack Compose, the hardest problems weren’t UI toolbars. They were geometric invariants: keeping touch interaction crisp at 60fps while guaranteeing that what you preview on a 6-inch display matches the exported PNG pixel-for-pixel.
+
+Here is the architecture behind the canvas engine.
+
+---
+
+## 1. Never Store Positions in Screen Pixels
+
+The fastest way to break a design editor across Android devices is to store element coordinates in raw `dp` or viewport pixels.
+
+If a user creates a `1080 × 1080` square post on a Pixel and reopens the draft on a tablet or folds a device in half, screen-space coordinates drift immediately. Instead, every element in the scene graph lives strictly in **logical canvas space** (for example, `0f..1080f` on X and `0f..1920f` on Y).
+
+The viewport then becomes a pure projection function:
+
+```kotlin
+data class CanvasViewport(
+    val canvasWidth: Float,
+    val canvasHeight: Float,
+    val containerWidthPx: Float,
+    val containerHeightPx: Float
+) {
+    val fitScale: Float
+        get() = minOf(
+            containerWidthPx / canvasWidth,
+            containerHeightPx / canvasHeight
+        )
+
+    val offsetX: Float
+        get() = (containerWidthPx - canvasWidth * fitScale) / 2f
+
+    val offsetY: Float
+        get() = (containerHeightPx - canvasHeight * fitScale) / 2f
+}
+```
+
+Every pointer gesture divides screen deltas by `fitScale` before mutating state:
+
+```kotlin
+val canvasDelta = screenPanDelta / viewport.fitScale
+```
+
+That single boundary keeps the data model 100% independent of screen density, orientation, or toolbar height.
+
+---
+
+## 2. Hit Testing Rotated Elements Without Guesswork
+
+Selecting an axis-aligned rectangle on tap is trivial—just check `x in left..right && y in top..bottom`. The moment a user rotates a headline by `37°` or scales a sticker to `1.4x`, axis-aligned bounding boxes lie. Tap near the empty corner of the unrotated box and you accidentally select the wrong layer.
+
+The cleanest fix is **inverse local transformation**. Instead of transforming every corner of a rotated box into world space, transform the single tap point backward into the element’s own unrotated local coordinate system:
+
+```kotlin
+fun CanvasElement.containsCanvasPoint(point: Offset): Boolean {
+    val center = Offset(x + width / 2f, y + height / 2f)
+    val translated = point - center
+
+    // Rotate the tap point by -rotationDegrees around the element center
+    val radians = Math.toRadians(-rotationDegrees.toDouble())
+    val cos = kotlin.math.cos(radians).toFloat()
+    val sin = kotlin.math.sin(radians).toFloat()
+
+    val localX = (translated.x * cos - translated.y * sin) / scale
+    val localY = (translated.x * sin + translated.y * cos) / scale
+
+    val halfW = width / 2f
+    val halfH = height / 2f
+    return localX in -halfW..halfW && localY in -halfH..halfH
+}
+```
+
+Iterate layers from top `zIndex` to bottom, return the first match, and selection stays exact at any angle or zoom factor.
+
+> **Engineering rule of thumb:** Transform one point backward into local space rather than transforming four vertices forward into world space. It’s cheaper, simpler, and scales naturally to rounded shapes or selection handles.
+
+---
+
+## 3. Keeping Gestures Fluid Inside Compose State
+
+Multi-touch transforms (`detectTransformGestures`) fire on every frame during a pinch or drag. If each pointer event writes directly to disk or triggers a heavy Room database update, frame times spike and the canvas feels sticky.
+
+canvaLite separates **ephemeral gesture state** from **committed history**:
+
+- **During a drag/pinch/rotate:** Updates flow strictly in-memory through a `StateFlow<EditorUiState>` backed by an immutable `List<CanvasElement>`. Compose skips recomposing untouched chrome around the canvas because the drawing pass reads inside `Canvas(modifier)`’s draw phase.
+- **On pointer release:** One clean snapshot is pushed onto the undo stack, and a debounced background coroutine persists the updated draft to Room.
+
+```kotlin
+sealed interface CanvasElement {
+    val id: String
+    val x: Float
+    val y: Float
+    val width: Float
+    val height: Float
+    val scale: Float
+    val rotationDegrees: Float
+    val opacity: Float
+}
+```
+
+Because every `CanvasElement` is an immutable `data class` inside a persistent list, snapshots for undo/redo are lightweight structural references—not deep copies of bitmaps.
+
+---
+
+## 4. Undo / Redo That Doesn’t Explode Memory
+
+A common trap in media apps is storing rendered bitmaps or serialized JSON strings on every edit. Both chew through heap quickly.
+
+Instead, keep image assets **referenced by URI or internal file path** outside the undo stack, and store only the lightweight scene graph snapshots:
+
+```kotlin
+data class HistoryStack<T>(
+    val past: List<T> = emptyList(),
+    val present: T,
+    val future: List<T> = emptyList(),
+    private val maxEntries: Int = 40
+) {
+    fun commit(next: T): HistoryStack<T> = copy(
+        past = (past + present).takeLast(maxEntries),
+        present = next,
+        future = emptyList()
+    )
+
+    fun undo(): HistoryStack<T> {
+        val previous = past.lastOrNull() ?: return this
+        return copy(
+            past = past.dropLast(1),
+            present = previous,
+            future = listOf(present) + future
+        )
+    }
+
+    fun redo(): HistoryStack<T> {
+        val next = future.firstOrNull() ?: return this
+        return copy(
+            past = past + present,
+            present = next,
+            future = future.drop(1)
+        )
+    }
+}
+```
+
+Even with 40 history entries, each snapshot only holds primitive coordinates, text strings, style flags, and asset URIs—keeping memory usage near a few kilobytes.
+
+---
+
+## 5. Offscreen Bitmap Export: One Renderer, Two Targets
+
+When it’s time to export a `1080 × 1920` poster, screenshotting the composable with `PixelCopy` or `Picture` is tempting—and almost always disappointing. You end up capturing selection outlines, dealing with device pixel density scaling, or clipping at the viewport edges.
+
+Instead, **canvaLite** treats export as an offscreen render pass at exact logical dimensions:
+
+1. Allocate a `Bitmap.createBitmap(canvasWidth, canvasHeight, Bitmap.Config.ARGB_8888)` on `Dispatchers.Default`.
+2. Wrap it in an `android.graphics.Canvas` and draw the background gradient or solid fill.
+3. Walk the exact same sorted `elements` list, applying each element’s `(x, y, scale, rotationDegrees, opacity)` matrix without selection handles.
+4. Compress cleanly to `PNG` or `JPEG` into app storage and hand off via `MediaStore` or Android’s share sheet.
+
+Because both the live preview and the offscreen exporter read the exact same logical coordinate model, exports never blur, crop unexpectedly, or shift typography alignments across devices.
+
+---
+
+## Wrapping Up
+
+Building a creative tool on mobile teaches a very different lesson from CRUD apps or web dashboards: **good UX is mostly good geometry**. Once your coordinate system, inverse hit-testing, and immutable scene snapshots click into place, features like layer reordering, duplication, and multi-format export fall out naturally without fighting the framework.
+</BlogPostLayout>

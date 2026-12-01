@@ -12,6 +12,17 @@ export type BlogPost = {
 
 export const blogPosts: BlogPost[] = [
   {
+    slug: "building-a-lightweight-canvas-engine-in-jetpack-compose",
+    title:
+      "Inside canvaLite: Engineering a 60fps Design Canvas in Jetpack Compose",
+    excerpt:
+      "A mobile graphics engineering deep-dive into building an Android design editor from scratch. Covers separating canvas coordinates from screen pixels, inverse-transform hit testing on rotated elements, immutable undo/redo stacks, and deterministic offscreen Bitmap export.",
+    date: "2026-12-01",
+    author: "monu",
+    image: "/blog/canvalite-canvas-engine.png",
+    tags: ["Android", "Jetpack Compose", "Graphics", "Mobile Engineering"],
+  },
+  {
     slug: "pragmatic-web-dev-tips",
     title: "10 Pragmatic Web Development Tips from Production Trenches",
     excerpt:
