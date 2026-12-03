@@ -103,7 +103,7 @@ export default function LatestArticlesSection({
                   <div className="pt-1">
                     <Link
                       href={`/blog/${article.slug}`}
-                      className="group/read inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-primary hover:text-primary/80 transition-colors"
+                      className="group/read inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-primary hover:text-primary/80 active:scale-[0.97] transition-all"
                     >
                       Read full article
                       <span
@@ -147,7 +147,7 @@ export default function LatestArticlesSection({
           <div className="border-t px-4 py-4 sm:py-6">
             <Link
               href="/blog"
-              className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:text-primary/80 transition-colors min-h-[44px]"
+              className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:text-primary/80 active:scale-[0.97] transition-all min-h-[44px]"
             >
               View all articles
               <HugeiconsIcon icon={ExternalLink} size={14} />

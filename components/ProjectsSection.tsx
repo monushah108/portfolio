@@ -317,10 +317,10 @@ export default function ProjectsSection({
                             : `View ${project.title} on GitHub`
                         }
                         className={cn(
-                          "flex items-center justify-center gap-2 flex-1 bg-background text-sm font-medium transition-colors py-2.5 min-h-[44px]",
+                          "flex items-center justify-center gap-2 flex-1 bg-background text-sm font-medium transition-all py-2.5 min-h-[44px]",
                           project.githubPrivate
                             ? "cursor-not-allowed opacity-60"
-                            : "hover:bg-accent focus:outline-none focus:ring-2 focus:ring-primary",
+                            : "hover:bg-accent active:scale-[0.97] focus:outline-none focus:ring-2 focus:ring-primary",
                         )}
                         tabIndex={project.githubPrivate ? -1 : 0}
                         aria-disabled={project.githubPrivate}
@@ -346,10 +346,10 @@ export default function ProjectsSection({
                             : `View ${project.title} live site`
                         }
                         className={cn(
-                          "flex items-center justify-center gap-2 flex-1 bg-background text-sm font-medium transition-colors py-2.5 min-h-[44px]",
+                          "flex items-center justify-center gap-2 flex-1 bg-background text-sm font-medium transition-all py-2.5 min-h-[44px]",
                           !project.live || project.livePrivate
                             ? "cursor-not-allowed opacity-60"
-                            : "hover:bg-accent focus:outline-none focus:ring-2 focus:ring-primary",
+                            : "hover:bg-accent active:scale-[0.97] focus:outline-none focus:ring-2 focus:ring-primary",
                         )}
                         tabIndex={!project.live || project.livePrivate ? -1 : 0}
                         aria-disabled={!project.live || project.livePrivate}
@@ -386,7 +386,7 @@ export default function ProjectsSection({
                           href={tech.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-md border border-border/60 bg-background transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:bg-accent hover:border-primary/50"
+                          className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-md border border-border/60 bg-background transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 active:scale-90 hover:bg-accent hover:border-primary/50"
                           title={tech.name}
                         >
                           <IconComponent className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -405,7 +405,7 @@ export default function ProjectsSection({
           <div className="border-t px-4 py-4 sm:py-6">
             <Link
               href="/projects"
-              className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:text-primary/80 transition-colors min-h-[44px]"
+              className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:text-primary/80 active:scale-[0.97] transition-all min-h-[44px]"
             >
               View all projects
               <HugeiconsIcon icon={ExternalLink} size={14} />

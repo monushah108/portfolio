@@ -12,6 +12,7 @@ import {
 import type { BlogPostWithReadTime } from "@/lib/blog-posts";
 import { Input } from "@/components/ui/input";
 import Image from "next/image";
+import { motion } from "motion/react";
 
 const getAllTags = (posts: BlogPostWithReadTime[]) => {
   const set = new Set<string>();
@@ -108,19 +109,27 @@ export default function BlogListSection({
         <div className="border-b">
           <div className="flex w-full divide-x divide-border/60 overflow-x-auto touch-scroll no-scrollbar">
             {tags.map((tag) => (
-              <button
+              <motion.button
                 key={tag}
                 type="button"
+                whileTap={{ scale: 0.95 }}
                 onClick={() => setActiveTag(tag)}
                 aria-pressed={activeTag === tag}
-                className={`px-3.5 sm:px-4 py-2.5 sm:py-3 text-xs transition-colors whitespace-nowrap min-h-[40px] ${
+                className={`relative px-3.5 sm:px-4 py-2.5 sm:py-3 text-xs transition-colors whitespace-nowrap min-h-[40px] ${
                   activeTag === tag
-                    ? "bg-primary/10 text-primary font-medium"
+                    ? "text-primary font-medium"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                {tag}
-              </button>
+                {activeTag === tag && (
+                  <motion.span
+                    layoutId="blog-active-tag"
+                    transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                    className="absolute inset-0 bg-primary/10"
+                  />
+                )}
+                <span className="relative z-10">{tag}</span>
+              </motion.button>
             ))}
           </div>
         </div>
