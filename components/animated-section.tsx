@@ -1,7 +1,7 @@
 "use client";
 
 import { ReactNode } from "react";
-import { useScrollAnimation } from "@/hooks/use-scroll-animation";
+import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
 
 interface AnimatedSectionProps {
@@ -11,49 +11,43 @@ interface AnimatedSectionProps {
   direction?: "up" | "down" | "left" | "right" | "fade";
 }
 
+const getInitialOffset = (direction: AnimatedSectionProps["direction"]) => {
+  switch (direction) {
+    case "up":
+      return { y: 18, x: 0 };
+    case "down":
+      return { y: -18, x: 0 };
+    case "left":
+      return { x: 20, y: 0 };
+    case "right":
+      return { x: -20, y: 0 };
+    case "fade":
+    default:
+      return { x: 0, y: 0 };
+  }
+};
+
 export function AnimatedSection({
   children,
   className,
   delay = 0,
   direction = "up",
 }: AnimatedSectionProps) {
-  const { ref, isVisible } = useScrollAnimation({
-    threshold: 0.1,
-    rootMargin: "50px",
-  });
-
-  const getAnimationClasses = () => {
-    const baseClasses = "transition-all duration-700 ease-out";
-
-    if (!isVisible) {
-      switch (direction) {
-        case "up":
-          return `${baseClasses} opacity-0 translate-y-8`;
-        case "down":
-          return `${baseClasses} opacity-0 -translate-y-8`;
-        case "left":
-          return `${baseClasses} opacity-0 translate-x-8`;
-        case "right":
-          return `${baseClasses} opacity-0 -translate-x-8`;
-        case "fade":
-          return `${baseClasses} opacity-0`;
-        default:
-          return `${baseClasses} opacity-0 translate-y-8`;
-      }
-    }
-
-    return `${baseClasses} opacity-100 translate-y-0 translate-x-0`;
-  };
+  const offset = getInitialOffset(direction);
 
   return (
-    <div
-      ref={ref as React.RefObject<HTMLDivElement>}
-      className={cn(getAnimationClasses(), className)}
-      style={{
-        transitionDelay: `${delay}ms`,
+    <motion.div
+      initial={{ opacity: 0, ...offset }}
+      whileInView={{ opacity: 1, x: 0, y: 0 }}
+      viewport={{ once: true, amount: 0.08 }}
+      transition={{
+        duration: 0.45,
+        delay: Math.min(delay, 300) / 1000,
+        ease: [0.22, 1, 0.36, 1],
       }}
+      className={cn(className)}
     >
       {children}
-    </div>
+    </motion.div>
   );
 }

@@ -1,3 +1,5 @@
+"use client";
+
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Github01Icon,
@@ -6,6 +8,7 @@ import {
   Email,
   TelegramIcon,
 } from "@hugeicons/core-free-icons";
+import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
 
 const emailUser = "m7shah007";
@@ -78,6 +81,7 @@ export default function ContactSection() {
             return (
               <Box
                 key={contact.label}
+                index={index}
                 icon={contact.icon}
                 title={contact.label}
                 value={contact.value}
@@ -121,6 +125,7 @@ function BorderSeparator({ className }: React.ComponentProps<"div">) {
 }
 
 type ContactBox = React.ComponentProps<"div"> & {
+  index: number;
   icon: typeof Email;
   title: string;
   description: string;
@@ -130,6 +135,7 @@ type ContactBox = React.ComponentProps<"div"> & {
 };
 
 function Box({
+  index,
   title,
   description,
   value,
@@ -139,21 +145,29 @@ function Box({
   icon: Icon,
 }: ContactBox) {
   return (
-    <a
+    <motion.a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
+      initial={{ opacity: 0, y: 16 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.15 }}
+      transition={{
+        duration: 0.38,
+        delay: Math.min(index * 0.06, 0.24),
+        ease: [0.22, 1, 0.36, 1],
+      }}
       className={cn(
         "group relative flex h-full flex-col justify-between overflow-hidden transition-colors border-border/60",
         hoverClassName,
         className,
       )}
     >
-      <div className="pointer-events-none absolute right-4 sm:right-6 top-1/2 -translate-y-1/2 opacity-[0.08]">
+      <div className="pointer-events-none absolute right-4 sm:right-6 top-1/2 -translate-y-1/2 opacity-[0.08] transition-opacity duration-300 group-hover:opacity-[0.14]">
         <HugeiconsIcon
           icon={Icon}
           size={60}
-          className="transition-transform duration-300 group-hover:scale-105 group-hover:-translate-y-1"
+          className="transition-transform duration-300 group-hover:scale-110 group-hover:-translate-y-1"
         />
       </div>
 
@@ -161,20 +175,20 @@ function Box({
         <HugeiconsIcon
           icon={Icon}
           size={18}
-          className="text-muted-foreground shrink-0"
+          className="text-muted-foreground shrink-0 transition-colors duration-200 group-hover:text-primary"
         />
         <h4 className="font-heading font-medium text-base sm:text-lg tracking-wider">
           {title}
         </h4>
       </div>
       <div className="flex items-center gap-x-2 p-3.5 sm:p-4 py-6 sm:py-8 md:py-10">
-        <span className="font-medium font-mono text-xs sm:text-sm tracking-wide break-all xs:break-normal">
+        <span className="font-medium font-mono text-xs sm:text-sm tracking-wide break-all xs:break-normal transition-transform duration-200 group-hover:translate-x-0.5">
           {value}
         </span>
       </div>
       <div className="border-t p-3.5 sm:p-4">
         <p className="text-muted-foreground text-xs sm:text-sm">{description}</p>
       </div>
-    </a>
+    </motion.a>
   );
 }

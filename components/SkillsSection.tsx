@@ -282,7 +282,7 @@ export default function SkillsSection({
               return (
                 <div
                   key={`m1-${tech.name}-${idx}`}
-                  className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-full border border-border/70 bg-background/90 hover:bg-secondary/70 hover:border-primary/50 transition-colors shadow-2xs select-none shrink-0"
+                  className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-full border border-border/70 bg-background/90 hover:bg-secondary/70 hover:border-primary/50 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 shadow-2xs select-none shrink-0"
                 >
                   <span className="flex h-4 w-4 sm:h-4.5 sm:w-4.5 items-center justify-center shrink-0">
                     <Icon className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
@@ -305,7 +305,7 @@ export default function SkillsSection({
               return (
                 <div
                   key={`m2-${tech.name}-${idx}`}
-                  className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-full border border-border/70 bg-background/90 hover:bg-secondary/70 hover:border-primary/50 transition-colors shadow-2xs select-none shrink-0"
+                  className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-full border border-border/70 bg-background/90 hover:bg-secondary/70 hover:border-primary/50 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 shadow-2xs select-none shrink-0"
                 >
                   <span className="flex h-4 w-4 sm:h-4.5 sm:w-4.5 items-center justify-center shrink-0">
                     <Icon className="h-4 w-4 sm:h-4.5 sm:w-4.5" />

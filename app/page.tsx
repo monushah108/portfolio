@@ -32,11 +32,11 @@ export default function Page() {
       <div className="mx-auto max-w-5xl border-x">
         <div className="section-connector" />
       </div>
-      <AnimatedSection delay={200}>
+      <AnimatedSection delay={60}>
         <SkillsSection />
       </AnimatedSection>
       <div className="section-connector border-x border-input" />
-      <AnimatedSection delay={300}>
+      <AnimatedSection delay={80}>
         <ProjectsSection featuredOnly />
       </AnimatedSection>
       <div className="section-connector border-x border-input" />
@@ -44,15 +44,15 @@ export default function Page() {
         <AchievementsSection />
       </AnimatedSection> */}
       <div className="section-connector border-x border-input" />
-      <AnimatedSection delay={400}>
+      <AnimatedSection delay={80}>
         <LatestArticlesSection posts={posts} />
       </AnimatedSection>
       <div className="section-connector" />
-      <AnimatedSection delay={600}>
+      <AnimatedSection delay={80}>
         <ContactSection />
       </AnimatedSection>
       <div className="section-connector" />
-      <AnimatedSection delay={800}>
+      <AnimatedSection delay={80}>
         <Footer />
       </AnimatedSection>
       <FixedInputClient />

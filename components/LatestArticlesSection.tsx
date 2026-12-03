@@ -1,7 +1,10 @@
+"use client";
+
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ExternalLink, Calendar01Icon } from "@hugeicons/core-free-icons";
 import Link from "next/link";
 import Image from "next/image";
+import { motion } from "motion/react";
 import type { BlogPostWithReadTime } from "@/lib/blog-posts";
 
 type LatestArticlesSectionProps = {
@@ -34,9 +37,17 @@ export default function LatestArticlesSection({
 
         <div className="grid">
           {displayedPosts.map((article, index) => (
-            <article
+            <motion.article
               key={article.slug}
-              className={`flex flex-col justify-between border-b ${
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.12 }}
+              transition={{
+                duration: 0.42,
+                delay: Math.min(index * 0.08, 0.24),
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              className={`group/article flex flex-col justify-between border-b transition-colors hover:bg-muted/10 ${
                 index === displayedPosts.length - 1 ? "border-b-0" : ""
               }`}
             >
@@ -66,7 +77,7 @@ export default function LatestArticlesSection({
                     alt={article.title}
                     width={440}
                     height={280}
-                    className="h-full w-full object-cover object-center"
+                    className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover/article:scale-[1.03]"
                     sizes="(min-width: 1024px) 288px, (min-width: 768px) 256px, 100vw"
                   />
                 </div>
@@ -92,10 +103,15 @@ export default function LatestArticlesSection({
                   <div className="pt-1">
                     <Link
                       href={`/blog/${article.slug}`}
-                      className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-primary hover:text-primary/80 transition-colors"
+                      className="group/read inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-primary hover:text-primary/80 transition-colors"
                     >
                       Read full article
-                      <span aria-hidden="true">→</span>
+                      <span
+                        aria-hidden="true"
+                        className="inline-block transition-transform duration-200 group-hover/read:translate-x-1"
+                      >
+                        →
+                      </span>
                     </Link>
                   </div>
                 </div>
@@ -123,7 +139,7 @@ export default function LatestArticlesSection({
                   </a>
                 </div>
               </div>
-            </article>
+            </motion.article>
           ))}
         </div>
 

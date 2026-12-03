@@ -1,3 +1,5 @@
+"use client";
+
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Github01Icon,
@@ -9,6 +11,7 @@ import { Badge } from "./ui/badge";
 import { TechIcons } from "./icons/TechIcons";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+import { motion } from "motion/react";
 
 const projects = [
   {
@@ -237,10 +240,18 @@ export default function ProjectsSection({
               (!project.githubPrivate && project.github) ||
               undefined;
             return (
-              <div
+              <motion.div
                 key={project.id}
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.12 }}
+                transition={{
+                  duration: 0.42,
+                  delay: Math.min(index * 0.08, 0.24),
+                  ease: [0.22, 1, 0.36, 1],
+                }}
                 className={cn(
-                  "flex flex-col justify-between border-b",
+                  "group/card flex flex-col justify-between border-b transition-colors hover:bg-muted/10",
                   index === shownProjects.length - 1 && "border-b-0",
                 )}
               >
@@ -277,13 +288,13 @@ export default function ProjectsSection({
                 </div>
 
               <div className="flex flex-col md:flex-row md:items-stretch">
-                <div className="relative overflow-hidden md:w-72 lg:w-96 md:shrink-0 border-b md:border-b-0 md:border-r border-border/60">
+                <div className="relative overflow-hidden md:w-72 lg:w-96 md:shrink-0 border-b md:border-b-0 md:border-r border-border/60 bg-muted/20">
                   <Image
                     src={project.image}
                     alt={project.title}
                     width={520}
                     height={320}
-                    className="h-48 sm:h-56 md:h-full w-full object-cover"
+                    className="h-48 sm:h-56 md:h-full w-full object-cover transition-transform duration-500 ease-out group-hover/card:scale-[1.03]"
                     sizes="(min-width: 1024px) 384px, (min-width: 768px) 288px, 100vw"
                   />
                 </div>
@@ -375,7 +386,7 @@ export default function ProjectsSection({
                           href={tech.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-md border border-border/60 bg-background transition-all hover:bg-accent hover:border-primary/50"
+                          className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-md border border-border/60 bg-background transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:bg-accent hover:border-primary/50"
                           title={tech.name}
                         >
                           <IconComponent className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -385,7 +396,7 @@ export default function ProjectsSection({
                   })}
                 </div>
               </div>
-            </div>
+              </motion.div>
             );
           })}
         </div>
