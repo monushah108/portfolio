@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Github01Icon,
@@ -8,8 +9,9 @@ import {
   Email,
   TelegramIcon,
 } from "@hugeicons/core-free-icons";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { cn } from "@/lib/utils";
+import { playSuccessChime } from "@/lib/sound";
 
 const emailUser = "m7shah007";
 const emailDomain = "gmail.com";
@@ -20,6 +22,7 @@ const contactItems = [
     icon: Email,
     label: "Email",
     value: `${emailUser} [at] ${emailDomain}`,
+    copyValue: emailAddress,
     href: `mailto:${emailAddress}`,
     size: "large",
     gradient: "from-blue-500/5 to-cyan-500/5",
@@ -85,6 +88,7 @@ export default function ContactSection() {
                 icon={contact.icon}
                 title={contact.label}
                 value={contact.value}
+                copyValue={contact.copyValue}
                 href={contact.href}
                 hoverClassName={
                   isMiddle ? "hover:bg-secondary/5" : "hover:bg-secondary/10"
@@ -130,6 +134,7 @@ type ContactBox = React.ComponentProps<"div"> & {
   title: string;
   description: string;
   value: string;
+  copyValue?: string;
   href: string;
   hoverClassName?: string;
 };
@@ -139,31 +144,61 @@ function Box({
   title,
   description,
   value,
+  copyValue,
   href,
   hoverClassName,
   className,
   icon: Icon,
 }: ContactBox) {
-  return (
-    <motion.a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      initial={{ opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      whileTap={{ scale: 0.985 }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{
-        duration: 0.38,
-        delay: Math.min(index * 0.06, 0.24),
-        ease: [0.22, 1, 0.36, 1],
-      }}
-      className={cn(
-        "group relative flex h-full flex-col justify-between overflow-hidden transition-colors border-border/60",
-        hoverClassName,
-        className,
-      )}
-    >
+  const [spotlight, setSpotlight] = useState<{ x: number; y: number } | null>(
+    null,
+  );
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    if (!copyValue) return;
+    try {
+      await navigator.clipboard.writeText(copyValue);
+      playSuccessChime();
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Ignore clipboard failures in restricted environments
+    }
+  };
+
+  const sharedMotionProps = {
+    initial: { opacity: 0, y: 16 },
+    whileInView: { opacity: 1, y: 0 },
+    viewport: { once: true, amount: 0.15 },
+    transition: {
+      duration: 0.38,
+      delay: Math.min(index * 0.06, 0.24),
+      ease: [0.22, 1, 0.36, 1] as const,
+    },
+    onMouseMove: (e: React.MouseEvent<HTMLElement>) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      setSpotlight({
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top,
+      });
+    },
+    onMouseLeave: () => setSpotlight(null),
+  };
+
+  const innerContent = (
+    <>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+        style={{
+          opacity: spotlight ? 1 : 0,
+          background: spotlight
+            ? `radial-gradient(220px circle at ${spotlight.x}px ${spotlight.y}px, color-mix(in oklab, var(--primary) 12%, transparent), transparent 75%)`
+            : undefined,
+        }}
+      />
+
       <div className="pointer-events-none absolute right-4 sm:right-6 top-1/2 -translate-y-1/2 opacity-[0.08] transition-opacity duration-300 group-hover:opacity-[0.14]">
         <HugeiconsIcon
           icon={Icon}
@@ -172,24 +207,91 @@ function Box({
         />
       </div>
 
-      <div className="flex items-center gap-x-3 border-b bg-secondary/50 p-3.5 sm:p-4 dark:bg-secondary/20">
-        <HugeiconsIcon
-          icon={Icon}
-          size={18}
-          className="text-muted-foreground shrink-0 transition-colors duration-200 group-hover:text-primary"
-        />
-        <h4 className="font-heading font-medium text-base sm:text-lg tracking-wider">
-          {title}
-        </h4>
+      <div className="relative flex items-center justify-between gap-x-3 border-b bg-secondary/50 p-3.5 sm:p-4 dark:bg-secondary/20">
+        <div className="flex items-center gap-x-3">
+          <HugeiconsIcon
+            icon={Icon}
+            size={18}
+            className="text-muted-foreground shrink-0 transition-colors duration-200 group-hover:text-primary"
+          />
+          <h4 className="font-heading font-medium text-base sm:text-lg tracking-wider">
+            {title}
+          </h4>
+        </div>
+        {copyValue && (
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.92 }}
+            onClick={handleCopy}
+            data-no-global-sound="true"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background/80 px-2.5 py-1 text-[11px] font-medium text-muted-foreground hover:border-primary/50 hover:text-foreground transition-colors cursor-pointer"
+          >
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.span
+                key={copied ? "copied" : "copy"}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.14 }}
+                className={copied ? "text-primary" : undefined}
+              >
+                {copied ? "Copied!" : "Copy"}
+              </motion.span>
+            </AnimatePresence>
+          </motion.button>
+        )}
       </div>
-      <div className="flex items-center gap-x-2 p-3.5 sm:p-4 py-6 sm:py-8 md:py-10">
-        <span className="font-medium font-mono text-xs sm:text-sm tracking-wide break-all xs:break-normal transition-transform duration-200 group-hover:translate-x-0.5">
-          {value}
-        </span>
+      <div className="relative flex items-center gap-x-2 p-3.5 sm:p-4 py-6 sm:py-8 md:py-10">
+        {copyValue ? (
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium font-mono text-xs sm:text-sm tracking-wide break-all xs:break-normal transition-all duration-200 hover:text-primary group-hover:translate-x-0.5"
+          >
+            {value}
+          </a>
+        ) : (
+          <span className="font-medium font-mono text-xs sm:text-sm tracking-wide break-all xs:break-normal transition-transform duration-200 group-hover:translate-x-0.5">
+            {value}
+          </span>
+        )}
       </div>
-      <div className="border-t p-3.5 sm:p-4">
+      <div className="relative border-t p-3.5 sm:p-4">
         <p className="text-muted-foreground text-xs sm:text-sm">{description}</p>
       </div>
+    </>
+  );
+
+  if (copyValue) {
+    return (
+      <motion.div
+        {...sharedMotionProps}
+        className={cn(
+          "group relative flex h-full flex-col justify-between overflow-hidden transition-colors border-border/60",
+          hoverClassName,
+          className,
+        )}
+      >
+        {innerContent}
+      </motion.div>
+    );
+  }
+
+  return (
+    <motion.a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      whileTap={{ scale: 0.985 }}
+      {...sharedMotionProps}
+      className={cn(
+        "group relative flex h-full flex-col justify-between overflow-hidden transition-colors border-border/60",
+        hoverClassName,
+        className,
+      )}
+    >
+      {innerContent}
     </motion.a>
   );
 }

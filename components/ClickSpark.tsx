@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { playClickSound } from "@/lib/sound";
 
 type SparkBurst = {
   id: number;
@@ -25,11 +26,16 @@ export function ClickSpark() {
   const timersRef = useRef<number[]>([]);
 
   useEffect(() => {
-    if (prefersReducedMotion) return;
-
     const handlePointerDown = (event: PointerEvent) => {
       if (event.button !== 0 && event.pointerType === "mouse") return;
       if (event.clientX === 0 && event.clientY === 0) return;
+
+      const target = event.target as HTMLElement | null;
+      if (!target?.closest("[data-no-global-sound='true']")) {
+        playClickSound();
+      }
+
+      if (prefersReducedMotion) return;
 
       const id = ++nextIdRef.current;
       setBursts((prev) => [

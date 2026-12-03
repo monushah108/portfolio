@@ -2,13 +2,61 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { motion } from "motion/react";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { playTabTick } from "@/lib/sound";
 
 const heroEase = [0.22, 1, 0.36, 1] as const;
 
+const ROLES = [
+  "Self-Taught Developer",
+  "Full-Stack Builder",
+  "Android & Canvas Tinkerer",
+  "Real-Time Systems Dev",
+];
+
 export default function HeroSection() {
+  const [roleIndex, setRoleIndex] = useState(0);
+  const [spotlight, setSpotlight] = useState<{ x: number; y: number } | null>(
+    null,
+  );
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      setRoleIndex((prev) => (prev + 1) % ROLES.length);
+    }, 3400);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  const cycleRole = () => {
+    playTabTick();
+    setRoleIndex((prev) => (prev + 1) % ROLES.length);
+  };
+
   return (
-    <section className="relative overflow-hidden border-b bg-linear-to-br from-primary/10 via-background to-background">
+    <section
+      onMouseMove={(e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        setSpotlight({
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top,
+        });
+      }}
+      onMouseLeave={() => setSpotlight(null)}
+      className="relative overflow-hidden border-b bg-linear-to-br from-primary/10 via-background to-background"
+    >
+      {/* Interactive cursor spotlight */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+        style={{
+          opacity: spotlight ? 1 : 0,
+          background: spotlight
+            ? `radial-gradient(280px circle at ${spotlight.x}px ${spotlight.y}px, color-mix(in oklab, var(--primary) 12%, transparent), transparent 75%)`
+            : undefined,
+        }}
+      />
+
       {/* Subtle ambient glow */}
       <motion.div
         aria-hidden="true"
@@ -34,6 +82,7 @@ export default function HeroSection() {
           >
             <motion.div
               whileHover={{ scale: 1.05, rotate: -2 }}
+              whileTap={{ scale: 0.96 }}
               transition={{ type: "spring", stiffness: 320, damping: 20 }}
               className="relative shrink-0"
             >
@@ -46,22 +95,40 @@ export default function HeroSection() {
                 priority
                 sizes="(min-width: 640px) 64px, 56px"
               />
-              <span
-                title="Building & open to opportunities"
-                className="absolute bottom-0 right-0 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-background ring-2 ring-background"
-              >
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
-              </span>
             </motion.div>
 
             <div className="flex-1 min-w-0">
               <h1 className="text-xl sm:text-2xl font-bold tracking-tight truncate">
                 monu shah
               </h1>
-              <p className="text-muted-foreground text-sm sm:text-base font-medium">
-                Self-Taught Developer
-              </p>
+              <button
+                type="button"
+                onClick={cycleRole}
+                data-no-global-sound="true"
+                title="Click to cycle role"
+                className="group inline-flex items-center gap-1.5 text-left text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              >
+                <span className="relative inline-flex h-6 items-center overflow-hidden text-sm sm:text-base font-medium">
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.span
+                      key={ROLES[roleIndex]}
+                      initial={{ y: 12, opacity: 0, filter: "blur(3px)" }}
+                      animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
+                      exit={{ y: -12, opacity: 0, filter: "blur(3px)" }}
+                      transition={{ duration: 0.26, ease: heroEase }}
+                      className="inline-block"
+                    >
+                      {ROLES[roleIndex]}
+                    </motion.span>
+                  </AnimatePresence>
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="text-[10px] font-mono text-primary/70 opacity-0 transition-opacity group-hover:opacity-100"
+                >
+                  ↻
+                </span>
+              </button>
             </div>
           </motion.div>
 

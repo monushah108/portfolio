@@ -5,6 +5,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { AnimatePresence, motion } from "motion/react";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
+import { playThemeToggleSound } from "@/lib/sound";
 
 export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
@@ -24,7 +25,12 @@ export function ThemeToggle() {
       whileHover={{ scale: 1.06 }}
       whileTap={{ scale: 0.88, rotate: 12 }}
       transition={{ type: "spring", stiffness: 420, damping: 22 }}
-      onClick={() => setTheme(isDark ? "light" : "dark")}
+      onClick={() => {
+        const nextIsDark = !isDark;
+        playThemeToggleSound(nextIsDark);
+        setTheme(nextIsDark ? "light" : "dark");
+      }}
+      data-no-global-sound="true"
       className="flex items-center justify-center p-2.5 min-h-11 min-w-11 rounded-lg hover:bg-muted transition-colors"
       aria-label="Toggle theme"
     >

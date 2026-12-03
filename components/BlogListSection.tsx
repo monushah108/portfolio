@@ -13,6 +13,7 @@ import type { BlogPostWithReadTime } from "@/lib/blog-posts";
 import { Input } from "@/components/ui/input";
 import Image from "next/image";
 import { motion } from "motion/react";
+import { playTabTick } from "@/lib/sound";
 
 const getAllTags = (posts: BlogPostWithReadTime[]) => {
   const set = new Set<string>();
@@ -113,7 +114,11 @@ export default function BlogListSection({
                 key={tag}
                 type="button"
                 whileTap={{ scale: 0.95 }}
-                onClick={() => setActiveTag(tag)}
+                onClick={() => {
+                  playTabTick();
+                  setActiveTag(tag);
+                }}
+                data-no-global-sound="true"
                 aria-pressed={activeTag === tag}
                 className={`relative px-3.5 sm:px-4 py-2.5 sm:py-3 text-xs transition-colors whitespace-nowrap min-h-[40px] ${
                   activeTag === tag

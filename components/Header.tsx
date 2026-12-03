@@ -1,10 +1,11 @@
 "use client";
 
 import { ThemeToggle } from "./theme-toggle";
+import { SoundToggle } from "./SoundToggle";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useScroll, useSpring } from "motion/react";
 import { cn } from "@/lib/utils";
 
 const navItems = [
@@ -25,6 +26,12 @@ const navItems = [
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const pathname = usePathname();
+  const { scrollYProgress } = useScroll();
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 220,
+    damping: 30,
+    restDelta: 0.001,
+  });
 
   return (
     <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-md">
@@ -70,7 +77,10 @@ export default function Header() {
                 );
               })}
             </nav>
-            <ThemeToggle />
+            <div className="flex items-center gap-1">
+              <SoundToggle />
+              <ThemeToggle />
+            </div>
             <button
               className="md:hidden flex flex-col justify-center items-center w-10 h-10 rounded-md border border-border/60 hover:bg-muted/50 transition-colors"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
@@ -121,6 +131,11 @@ export default function Header() {
           )}
         </AnimatePresence>
       </div>
+      <motion.div
+        aria-hidden="true"
+        style={{ scaleX: smoothProgress, transformOrigin: "0% 50%" }}
+        className="h-[2px] w-full bg-primary/80"
+      />
     </header>
   );
 }
