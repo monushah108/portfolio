@@ -1,0 +1,159 @@
+import BlogPostLayout from "@/components/BlogPostLayout";
+import { getBlogPosts } from "@/lib/blog-posts";
+
+export const canonicalUrl =
+  "https://monushah.vercel.app/blog/linux-containers-under-the-hood";
+
+export const metadata = {
+  title:
+    "How Containers Actually Work Under the Hood: Namespaces, cgroups, and OverlayFS",
+  description:
+    "Demystifying Linux containers without Docker magic. A hands-on systems walkthrough of how process isolation (namespaces), resource quotas (cgroups v2), and copy-on-write filesystems (OverlayFS) combine to run isolated workloads at near-native speed.",
+  alternates: {
+    canonical: canonicalUrl,
+  },
+  openGraph: {
+    title:
+      "How Containers Actually Work Under the Hood: Namespaces, cgroups, and OverlayFS",
+    description:
+      "Demystifying Linux containers without Docker magic. A hands-on systems walkthrough of how process isolation (namespaces), resource quotas (cgroups v2), and copy-on-write filesystems (OverlayFS) combine to run isolated workloads at near-native speed.",
+    url: canonicalUrl,
+    type: "article",
+    images: [
+      {
+        url: "/blog/linux-containers-under-the-hood.png",
+        width: 1200,
+        height: 630,
+        alt: "Layered Linux container isolation architecture diagram",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title:
+      "How Containers Actually Work Under the Hood: Namespaces, cgroups, and OverlayFS",
+    description:
+      "Demystifying Linux containers without Docker magic. A hands-on systems walkthrough of how process isolation (namespaces), resource quotas (cgroups v2), and copy-on-write filesystems (OverlayFS) combine to run isolated workloads at near-native speed.",
+    images: ["/blog/linux-containers-under-the-hood.png"],
+  },
+};
+
+export const post = getBlogPosts().find(
+  (item) => item.slug === "linux-containers-under-the-hood",
+);
+
+<BlogPostLayout
+	title={post?.title ?? "How Containers Actually Work Under the Hood: Namespaces, cgroups, and OverlayFS"}
+	excerpt={post?.excerpt}
+	image={post?.image}
+	date={post?.date}
+	author={post?.author}
+	readTime={post?.readTime}
+	tags={post?.tags ?? []}
+	mediumUrl={post?.mediumUrl}
+	slug={post?.slug}
+	canonicalUrl={canonicalUrl}
+>
+
+When you run `docker run -it alpine sh`, it feels like booting a tiny virtual machine in half a second.
+
+Except there is no virtual machine. There is no hypervisor emulating a CPU, no guest Linux kernel booting from scratch, and no virtualized BIOS. On Linux, a container is just **a regular host process wearing three kernel-enforced blindfolds**.
+
+Once you strip away the CLI flags and YAML files, every container runtime—Docker, Podman, containerd—is orchestrating three Linux kernel primitives that have existed for years:
+
+1. **Namespaces** — *What the process can see*
+2. **Control Groups (cgroups v2)** — *How much the process can use*
+3. **OverlayFS + `pivot_root`** — *Where its files live without duplicating images*
+
+Understanding how those three fit together turns containers from magic into predictable systems engineering.
+
+---
+
+## 1. Namespaces: Controlling What a Process Can See
+
+By default, every Linux process shares one global view of the system: all PIDs, all network interfaces, one hostname, and one mount table.
+
+Linux **namespaces** partition those kernel resources so a process believes it has the entire machine to itself. You don’t even need Docker to test this—`unshare` ships with `util-linux`:
+
+```bash
+# Launch a shell inside fresh PID, UTS (hostname), and mount namespaces
+sudo unshare --pid --fork --uts --mount /bin/sh
+```
+
+Inside that shell, run two commands:
+
+```bash
+hostname isolated-box
+ps aux
+```
+
+Because of the **UTS namespace**, changing the hostname inside the shell does not touch your host machine. And because `--pid --fork` created a new **PID namespace**, the shell inside sees itself as **PID 1**—while on your host terminal, `ps` still shows it as a normal process like `PID 48219`.
+
+The kernel enforces seven primary namespace types:
+
+- **`pid`**: Isolates process IDs (containers get their own PID 1)
+- **`net`**: Isolates network interfaces, routing tables, and ports (why two containers can both bind `:3000`)
+- **`mnt`**: Isolates filesystem mount points
+- **`uts`**: Isolates hostname and NIS domain name
+- **`ipc`**: Isolates System V IPC and POSIX message queues
+- **`user`**: Maps UID `0` (root) inside the container to an unprivileged UID on the host
+- **`cgroup`**: Hides host cgroup hierarchy paths
+
+> **Key insight:** Isolation isn’t an emulator sitting between your code and the hardware. Your container process executes syscalls directly against the host kernel—the kernel simply filters which objects that process is allowed to look up.
+
+---
+
+## 2. cgroups v2: Controlling How Much a Process Can Use
+
+Namespaces handle *visibility*, not *fairness*. Without resource limits, one container running an accidental memory leak (`while (true) arr.push(...)`) will trigger the host OOM killer and take down neighboring services.
+
+That’s what **Control Groups (cgroups)** solve. In modern Linux (cgroups v2), limits are configured directly through a virtual filesystem mounted at `/sys/fs/cgroup`:
+
+```bash
+# Create a cgroup for a workload
+sudo mkdir /sys/fs/cgroup/my-sandbox
+
+# Cap memory at 128 MB and CPU at 50% of one core (50ms per 100ms period)
+echo "134217728" | sudo tee /sys/fs/cgroup/my-sandbox/memory.max
+echo "50000 100000" | sudo tee /sys/fs/cgroup/my-sandbox/cpu.max
+
+# Move the current shell PID into this cgroup
+echo $$ | sudo tee /sys/fs/cgroup/my-sandbox/cgroup.procs
+```
+
+From that moment on, every child process spawned by that shell inherits the exact same CPU bandwidth ceiling and memory cap—enforced directly by the kernel scheduler and page allocator, with virtually zero runtime overhead.
+
+---
+
+## 3. OverlayFS: Sharing Images Without Copying Gigabytes
+
+If you spin up 20 Node.js containers from the same `500 MB` image, Linux doesn’t copy `10 GB` of files onto your disk.
+
+Instead, container runtimes stack directories using **OverlayFS**, a union filesystem with three components:
+
+- **`lowerdir`** (read-only): The base image layers (e.g., Alpine rootfs + Node runtime)
+- **`upperdir`** (read-write): A tiny empty directory unique to that single container
+- **`merged`**: The unified view the container actually sees
+
+When a container reads `/usr/bin/node`, OverlayFS serves it straight from `lowerdir`—shared across all 20 containers in kernel page cache. When a container writes `/app/logs/out.log`, or edits an existing config file, OverlayFS performs **copy-on-write** into `upperdir` without ever mutating the base image:
+
+```bash
+sudo mount -t overlay overlay \
+  -o lowerdir=./image-layer,upperdir=./container-diff,workdir=./work \
+  ./merged-rootfs
+```
+
+Combine that `merged-rootfs` with `pivot_root` (which swaps the process’s `/` directory to the merged mount and unmounts the host root), and the process is completely jailed inside its own filesystem view.
+
+---
+
+## Why This Matters in Practice
+
+Once you understand that a container is just **namespaces + cgroups + union mounts + seccomp/capabilities**, everyday production mysteries stop being opaque:
+
+- **Why `SIGKILL` happens silently:** When `memory.max` is hit, the kernel kills the process inside the cgroup (`OOMKilled` exit code `137`) without waiting for user-space cleanup.
+- **Why containers start in milliseconds:** You’re calling `clone()` + `mount()` + `execve()`, not booting an OS.
+- **Why root inside a container can still be dangerous without `user` namespaces:** `UID 0` inside the container is `UID 0` on the host kernel unless mapped via a user namespace or dropped capabilities.
+
+Containers feel simple at the CLI because the Linux kernel does the heavy lifting silently underneath. Knowing the primitives lets you debug performance, security boundaries, and resource limits with confidence instead of guessing.
+</BlogPostLayout>

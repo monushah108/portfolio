@@ -12,15 +12,15 @@ export type BlogPost = {
 
 export const blogPosts: BlogPost[] = [
   {
-    slug: "building-a-lightweight-canvas-engine-in-jetpack-compose",
+    slug: "linux-containers-under-the-hood",
     title:
-      "Inside canvaLite: Engineering a 60fps Design Canvas in Jetpack Compose",
+      "How Containers Actually Work Under the Hood: Namespaces, cgroups, and OverlayFS",
     excerpt:
-      "A mobile graphics engineering deep-dive into building an Android design editor from scratch. Covers separating canvas coordinates from screen pixels, inverse-transform hit testing on rotated elements, immutable undo/redo stacks, and deterministic offscreen Bitmap export.",
-    date: "2026-12-01",
+      "Demystifying Linux containers without Docker magic. A hands-on systems walkthrough of how process isolation (namespaces), resource quotas (cgroups v2), and copy-on-write filesystems (OverlayFS) combine to run isolated workloads at near-native speed.",
+    date: "2026-12-05",
     author: "monu",
-    image: "/blog/canvalite-canvas-engine.png",
-    tags: ["Android", "Jetpack Compose", "Graphics", "Mobile Engineering"],
+    image: "/blog/linux-containers-under-the-hood.png",
+    tags: ["Linux", "Systems Engineering", "Docker", "DevOps"],
   },
   {
     slug: "pragmatic-web-dev-tips",

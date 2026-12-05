@@ -12,7 +12,6 @@ import { TechIcons } from "./icons/TechIcons";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { CanvaLiteThumbnail } from "./CanvaLiteThumbnail";
 
 const projects = [
   {
@@ -166,8 +165,7 @@ const projects = [
     featured: true,
     description:
       "A fast, lightweight graphic design editor built with Expo, React Native, and Tailwind CSS (NativeWind) for creating clean templates, social graphics, and simple layouts. Features a Discover studio with font presets, aura gradients, and social size categories, a Skia-powered gesture canvas with layers, stickers, and undo/redo, plus local draft storage and image export.",
-    image: "",
-    customThumbnail: true,
+    image: "/projects/canvalite.png",
     technologies: [
       {
         name: "Expo",
@@ -297,18 +295,14 @@ export default function ProjectsSection({
 
               <div className="flex flex-col md:flex-row md:items-stretch">
                 <div className="relative overflow-hidden md:w-72 lg:w-96 md:shrink-0 border-b md:border-b-0 md:border-r border-border/60 bg-muted/20">
-                  {"customThumbnail" in project && project.customThumbnail ? (
-                    <CanvaLiteThumbnail />
-                  ) : (
-                    <Image
-                      src={project.image}
-                      alt={project.title}
-                      width={520}
-                      height={320}
-                      className="h-48 sm:h-56 md:h-full w-full object-cover transition-transform duration-500 ease-out group-hover/card:scale-[1.03]"
-                      sizes="(min-width: 1024px) 384px, (min-width: 768px) 288px, 100vw"
-                    />
-                  )}
+                  <Image
+                    src={project.image}
+                    alt={project.title}
+                    width={520}
+                    height={320}
+                    className="h-48 sm:h-56 md:h-full w-full object-cover transition-transform duration-500 ease-out group-hover/card:scale-[1.03]"
+                    sizes="(min-width: 1024px) 384px, (min-width: 768px) 288px, 100vw"
+                  />
                 </div>
 
                 <div className="flex flex-col justify-between gap-4 flex-1">
